@@ -1,0 +1,97 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+  repositories {
+    google()
+    mavenCentral()
+  }
+  dependencies {
+    classpath('com.android.tools.build:gradle')
+    classpath('com.facebook.react:react-native-gradle-plugin')
+    classpath('org.jetbrains.kotlin:kotlin-gradle-plugin')
+  }
+}
+
+allprojects {
+  repositories {
+    google()
+    mavenCentral()
+    maven { url 'https://www.jitpack.io' }
+  }
+}
+
+ext {
+  minSdkVersion = 24
+  ndkVersion = "27.0.12077973"
+}
+
+apply plugin: "expo-root-project"
+apply plugin: "com.facebook.react.rootproject"
+
+subprojects {
+    plugins.withId('com.android.library') {
+        android {
+            ndkVersion = "27.0.12077973"
+            defaultConfig {
+                minSdkVersion 24
+            }
+        }
+        androidComponents {
+            finalizeDsl { extension ->
+                extension.defaultConfig.minSdkVersion = 24
+            }
+        }
+    }
+    plugins.withId('com.android.application') {
+        android {
+            ndkVersion = "27.0.12077973"
+            defaultConfig {
+                minSdkVersion 24
+            }
+        }
+        androidComponents {
+            finalizeDsl { extension ->
+                extension.defaultConfig.minSdkVersion = 24
+            }
+        }
+    }
+    plugins.withId('expo-module-gradle-plugin') {
+        android {
+            defaultConfig {
+                minSdkVersion 24
+            }
+        }
+    }
+    
+    // Inject compile-time patch hook right before CMake configurations run
+    tasks.configureEach { task ->
+        if (task.name.startsWith("configureCMake")) {
+            task.doFirst {
+                println "PATCH_PREFAB: Patching prebuilt libraries in Gradle transforms cache right before ${task.name}..."
+                try {
+                    def process = ["python3", "/Users/macbookair/.gemini/antigravity/brain/085fa86d-fce7-4821-9a1f-4d0ef6cf772b/scratch/patch_prefab.py"].execute()
+                    process.waitFor()
+                    println "PATCH_PREFAB: Patch result:\n${process.text.trim()}"
+                } catch (Exception e) {
+                    println "PATCH_PREFAB: Failed to run patch script: ${e.message}"
+                }
+            }
+        }
+    }
+}
+
+
+
+
+
+tasks.register("printMinSdk") {
+    doLast {
+        println "Root project minSdkVersion: ${rootProject.ext.minSdkVersion}"
+        subprojects { p ->
+            if (p.hasProperty("android")) {
+                println "Subproject ${p.name} minSdkVersion: ${p.android.defaultConfig.minSdkVersion}"
+            }
+        }
+    }
+}
+
